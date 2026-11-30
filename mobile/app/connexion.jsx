@@ -5,6 +5,7 @@ import ChampTexte from '../components/ChampTexte';
 import { useTheme } from '../contexts/themeContext';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/authContext';
+import { messageErreur } from '../services/api';
 
 
 export default function Connexion() {
@@ -17,13 +18,17 @@ export default function Connexion() {
   const [chargement, setChargement] = useState(false);
 
   const soumettre = async () => {
+    if (!courriel.includes('@') || motDePasse.length === 0) {
+      setErreur('Entrez un courriel valide et un mot de passe.');
+      return;
+    }
     setErreur(null);
     setChargement(true);
     try {
       await connecter(courriel.trim(), motDePasse);
       router.replace('/campagnes');
     } catch (e) {
-      setErreur(e.message);
+      setErreur(messageErreur(e));
     } finally {
       setChargement(false);
     }

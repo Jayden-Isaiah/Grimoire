@@ -1,28 +1,46 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { effacerSession, lireSession, sauvegarderSession } from '../securite/sessionSecurisee';
+import { definirJeton } from '../services/api';
+import * as authService from '../services/authService';
 
 const AuthContext = createContext();
-
-const SESSION_TEMPORAIRE = {
-  jeton: 'temporaire',
-  utilisateur: { nomAffiche: 'Joueur démo' },
-};
 
 export const AuthProvider = ({ children }) => {
   const [session, setSession] = useState(null);
   const [chargement, setChargement] = useState(true);
 
   const restaurerSession = async () => {
-    setChargement(false);
+    try {
+      const sessionSauvegardee = await lireSession();
+      if (sessionSauvegardee) {
+        definirJeton(sessionSauvegardee.jeton);
+        setSession(sessionSauvegardee);
+      }
+    } catch {
+      await effacerSession();
+    } finally {
+      setChargement(false);
+    }
   };
 
+  useEffect(() => {
+    restaurerSession();
+  }, []);
+
   const connecter = async (courriel, motDePasse) => {
-    if (!courriel || !motDePasse) {
-      throw new Error('Entrez un courriel et un mot de passe.');
-    }
-    setSession({ ...SESSION_TEMPORAIRE, utilisateur: { ...SESSION_TEMPORAIRE.utilisateur, courriel } });
+    const nouvelleSession = await authService.connexion(courriel, motDePasse);
+    definirJeton(nouvelleSession.jeton);
+    await sauvegarderSession(nouvelleSession);
+    setSession(nouvelleSession);
   };
 
   const deconnecter = async () => {
+    try {
+      await authService.deconnexion();
+    } catch {
+    }
+    definirJeton(null);
+    await effacerSession();
     setSession(null);
   };
 
