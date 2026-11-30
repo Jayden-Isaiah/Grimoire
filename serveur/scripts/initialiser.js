@@ -42,7 +42,8 @@ const CAMPAGNES = [
   },
 ];
 
-// Ordre des caractéristiques : force, dextérité, constitution, intelligence, sagesse, charisme
+// Ordre des caractéristiques : force, dextérité, constitution, intelligence, sagesse, charisme.
+// Classes et PV max conformes à mobile/constants/classes.js et utils/pointsDeVie.js (Adam).
 const PERSONNAGES = [
   {
     id: id('300000000001'), campagneId: CAMPAGNES[0].id, nom: 'Aldric', race: 'Humain', classe: 'Guerrier',
@@ -50,13 +51,13 @@ const PERSONNAGES = [
     biographie: 'Ancien garde de la cité, il protège le groupe.',
   },
   {
-    id: id('300000000002'), campagneId: CAMPAGNES[0].id, nom: 'Lyra', race: 'Elfe', classe: 'Magicienne',
-    niveau: 3, pvMax: 16, pvActuels: 9, carac: [8, 14, 12, 17, 13, 11], biographie: null,
+    id: id('300000000002'), campagneId: CAMPAGNES[0].id, nom: 'Lyra', race: 'Elfe', classe: 'Magicien',
+    niveau: 3, pvMax: 17, pvActuels: 9, carac: [8, 14, 12, 17, 13, 11], biographie: null,
   },
   {
     // À 0 PV : apparaît dans « À 0 PV » du résumé
     id: id('300000000003'), campagneId: CAMPAGNES[0].id, nom: 'Borin', race: 'Nain', classe: 'Clerc',
-    niveau: 2, pvMax: 19, pvActuels: 0, carac: [13, 9, 15, 10, 16, 12], biographie: null,
+    niveau: 2, pvMax: 17, pvActuels: 0, carac: [13, 9, 15, 10, 16, 12], biographie: null,
   },
   {
     id: id('300000000004'), campagneId: CAMPAGNES[1].id, nom: 'Maelis', race: 'Demi-elfe', classe: 'Barde',
@@ -65,11 +66,11 @@ const PERSONNAGES = [
   },
   {
     id: id('300000000005'), campagneId: CAMPAGNES[1].id, nom: 'Tobias', race: 'Halfelin', classe: 'Roublard',
-    niveau: 4, pvMax: 25, pvActuels: 25, carac: [9, 18, 12, 13, 10, 14], biographie: null,
+    niveau: 4, pvMax: 27, pvActuels: 27, carac: [9, 18, 12, 13, 10, 14], biographie: null,
   },
   {
-    id: id('300000000006'), campagneId: CAMPAGNES[2].id, nom: 'Ombre', race: 'Tieffelin', classe: 'Sorcier',
-    niveau: 6, pvMax: 38, pvActuels: 38, carac: [8, 14, 14, 12, 12, 18], biographie: null,
+    id: id('300000000006'), campagneId: CAMPAGNES[2].id, nom: 'Ombre', race: 'Tieffelin', classe: 'Occultiste',
+    niveau: 6, pvMax: 45, pvActuels: 45, carac: [8, 14, 14, 12, 12, 18], biographie: null,
   },
 ];
 

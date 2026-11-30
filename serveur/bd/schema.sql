@@ -103,6 +103,10 @@ CREATE TABLE IF NOT EXISTS Personnage (
   sagesse      TINYINT     NOT NULL,
   charisme     TINYINT     NOT NULL,
   biographie   TEXT,
+  -- Image de la bannière (facultative) : URI renvoyée par expo-image-picker
+  -- (SelecteurImage.jsx). On stocke le CHEMIN, jamais l'image elle-même (cours 10).
+  -- Ajoutée au Livrable 3 : scripts/creerBase.js l'ajoute aux bases déjà créées.
+  image        VARCHAR(2048),
   creeLe       DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   modifieLe    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 
