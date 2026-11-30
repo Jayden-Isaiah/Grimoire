@@ -13,6 +13,12 @@ import { useTheme } from '../../contexts/themeContext';
 import SelecteurOptions from '../../components/SelecteurOptions';
 import SelecteurImage from '../../components/SelecteurImage';
 import { calculerModificateur, formaterModificateur } from '../../utils/caracteristiques';
+import {
+  BUDGET_ACHAT,
+  calculerCoutAchat,
+  genererParLancers,
+  repartirTableauStandard,
+} from '../../utils/generationCaracteristiques';
 import { calculerPvMax } from '../../utils/pointsDeVie';
 import { convertirFormulaire, validerPersonnage } from '../../utils/validation';
 
@@ -46,6 +52,16 @@ export default function AjoutPersonnage() {
   const [erreurGenerale, setErreurGenerale] = useState(null);
 
   const modifier = (champ) => (texte) => setFormulaire((precedent) => ({ ...precedent, [champ]: texte }));
+
+  const appliquerCaracteristiques = (valeurs) =>
+    setFormulaire((precedent) => ({
+      ...precedent,
+      ...Object.fromEntries(Object.entries(valeurs).map(([cle, valeur]) => [cle, String(valeur)])),
+    }));
+
+  const coutAchat = calculerCoutAchat(
+    Object.fromEntries(CARACTERISTIQUES.map(({ cle }) => [cle, Number(formulaire[cle])])),
+  );
 
   const pvMaxCalcule = calculerPvMax(formulaire.classe, Number(formulaire.niveau), Number(formulaire.constitution));
   const modificateurCon = calculerModificateur(Number(formulaire.constitution));
@@ -141,6 +157,28 @@ export default function AjoutPersonnage() {
         </Text>
 
         <Text style={[styles.section, { color: theme.texte }]}>Caractéristiques</Text>
+        <View style={styles.generation}>
+          <View style={styles.colonne}>
+            <Bouton
+              titre="Tableau standard"
+              variante="secondaire"
+              onPress={() => appliquerCaracteristiques(repartirTableauStandard(formulaire.classe))}
+            />
+          </View>
+          <View style={styles.colonne}>
+            <Bouton titre="Lancer 4d6" variante="secondaire" onPress={() => appliquerCaracteristiques(genererParLancers())} />
+          </View>
+        </View>
+        <Text
+          style={[
+            styles.aide,
+            { color: coutAchat !== null && coutAchat > BUDGET_ACHAT ? theme.danger : theme.texteSecondaire },
+          ]}
+        >
+          {coutAchat === null
+            ? 'Achat de points : possible seulement si chaque valeur est entre 8 et 15.'
+            : `Achat de points : ${coutAchat} / ${BUDGET_ACHAT} points utilisés.`}
+        </Text>
         <View style={styles.grille}>
           {CARACTERISTIQUES.map(({ cle, libelle }) => (
             <View key={cle} style={styles.tiers}>
@@ -200,6 +238,11 @@ const styles = StyleSheet.create({
   aide: {
     fontSize: 13,
     marginBottom: 16,
+  },
+  generation: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 8,
   },
   section: {
     fontSize: 16,

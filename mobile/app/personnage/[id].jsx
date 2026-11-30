@@ -9,9 +9,25 @@ import LanceurDe from '../../components/LanceurDe';
 import { CARACTERISTIQUES } from '../../constants';
 import { useTheme } from '../../contexts/themeContext';
 import { calculerModificateur, formaterModificateur } from '../../utils/caracteristiques';
+import { calculerBonusMaitrise, calculerClasseArmureBase, calculerInitiative } from '../../utils/statistiquesDerivees';
 import { useEffect, useState } from 'react';
 import { PERSONNAGES_TEMPORAIRES } from '../../constants/donneesTemporaires';
 import { useJournal } from '../../hooks/useJournal';
+
+function StatDerivee({ libelle, valeur, aide }) {
+  const { theme } = useTheme();
+
+  return (
+    <View
+      accessibilityLabel={`${libelle} ${valeur}, ${aide}`}
+      style={[styles.derivee, { backgroundColor: theme.surface, borderColor: theme.bordure }]}
+    >
+      <Text style={[styles.valeurDerivee, { color: theme.primaire }]}>{valeur}</Text>
+      <Text style={[styles.libelleDerivee, { color: theme.texte }]}>{libelle}</Text>
+      <Text style={[styles.aideDerivee, { color: theme.texteSecondaire }]}>{aide}</Text>
+    </View>
+  );
+}
 
 export default function DetailPersonnage() {
   const { id } = useLocalSearchParams();
@@ -49,6 +65,20 @@ export default function DetailPersonnage() {
       </Text>
       <View style={styles.pv}>
         <BarrePV pvActuels={personnage.pvActuels} pvMax={personnage.pvMax} />
+      </View>
+
+      <View style={styles.derivees}>
+        <StatDerivee libelle="CA de base" valeur={calculerClasseArmureBase(personnage.dexterite)} aide="10 + DEX" />
+        <StatDerivee
+          libelle="Initiative"
+          valeur={formaterModificateur(calculerInitiative(personnage.dexterite))}
+          aide="DEX"
+        />
+        <StatDerivee
+          libelle="Maîtrise"
+          valeur={formaterModificateur(calculerBonusMaitrise(personnage.niveau))}
+          aide={`Niveau ${personnage.niveau}`}
+        />
       </View>
 
       <View style={styles.grille}>
@@ -107,6 +137,29 @@ const styles = StyleSheet.create({
   },
   sousTitre: {
     fontSize: 16,
+  },
+  derivees: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  derivee: {
+    flex: 1,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+  },
+  valeurDerivee: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  libelleDerivee: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  aideDerivee: {
+    fontSize: 11,
   },
   pv: {
     marginVertical: 16,
