@@ -10,7 +10,9 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "donnees-demo": "node scripts/initialiser.js",
     "bd:creer": "node scripts/creerBase.js",
-    "bd:reinitialiser": "node scripts/creerBase.js --reinitialiser"
+    "bd:reinitialiser": "node scripts/creerBase.js --reinitialiser",
+    "predev": "npm test",
+    "prestart": "npm test"
   },
   "jest": {
     "testEnvironment": "node",

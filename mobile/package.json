@@ -25,7 +25,8 @@
   },
   "scripts": {
     "start": "expo start -c",
-    "test": "jest"
+    "test": "jest",
+    "prestart": "npm test"
   },
   "private": true,
   "jest": {
