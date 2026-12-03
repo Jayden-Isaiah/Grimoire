@@ -60,6 +60,7 @@ router.post('/connexion', async (req, res) => {
  
     res.status(200).json(resultat);
   } catch (erreur) {
+    console.error(erreur);
     res.status(500).json({
       erreur: 'Erreur serveur',
     });
