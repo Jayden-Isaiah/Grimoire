@@ -52,8 +52,30 @@ export const creerBase = async ({
 
     const schema = await fs.readFile(CHEMIN_SCHEMA, 'utf8');
     await connexion.query(schema);
+
+    // Bases créées AVANT l'ajout d'une colonne : CREATE TABLE IF NOT EXISTS ne
+    // modifie pas une table existante. On ajoute donc ici les colonnes manquantes,
+    // sans effacer les données. Une ligne par colonne ajoutée après le Livrable 1.
+    await ajouterColonneSiAbsente(connexion, 'Personnage', 'image', 'VARCHAR(2048) NULL AFTER biographie');
   } finally {
     await connexion.end();
+  }
+};
+
+/**
+ * MySQL 8 n'a pas « ADD COLUMN IF NOT EXISTS » : on vérifie d'abord dans
+ * information_schema (le catalogue de MySQL) si la colonne existe.
+ */
+const ajouterColonneSiAbsente = async (connexion, table, colonne, definition) => {
+  const [colonnes] = await connexion.query(
+    `SELECT 1 FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?`,
+    [table, colonne],
+  );
+  if (colonnes.length === 0) {
+    // Les noms viennent du code (jamais de l'utilisateur) : pas de risque d'injection
+    await connexion.query(`ALTER TABLE \`${table}\` ADD COLUMN \`${colonne}\` ${definition}`);
+    console.log(`   Colonne ajoutée : ${table}.${colonne}`);
   }
 };
 
