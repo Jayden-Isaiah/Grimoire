@@ -7,7 +7,8 @@ import ChampTexte from '../../components/ChampTexte';
 import { CARACTERISTIQUES, STATUTS_SYNC } from '../../constants';
 import { CLASSES } from '../../constants/classes';
 import { RACES } from '../../constants/races';
-import { ajouterPersonnageTemporaire } from '../../constants/donneesTemporaires';
+import { messageErreur } from '../../services/api';
+import { creerPersonnage } from '../../services/personnagesService';
 import { useCampagne } from '../../contexts/campagneContext';
 import { useTheme } from '../../contexts/themeContext';
 import SelecteurOptions from '../../components/SelecteurOptions';
@@ -77,16 +78,14 @@ export default function AjoutPersonnage() {
     setEnregistrement(true);
     setErreurGenerale(null);
     try {
-      const personnage = {
+      const personnage = await creerPersonnage({
         ...donnees,
         id: Crypto.randomUUID(),
         campagneId: campagneActive.id,
-        statutSync: STATUTS_SYNC.EN_ATTENTE,
-      };
-      ajouterPersonnageTemporaire(personnage);
+      });
       router.replace(`/personnage/${personnage.id}`);
-    } catch {
-      setErreurGenerale('Impossible d’enregistrer le personnage.');
+    } catch (e) {
+      setErreurGenerale(messageErreur(e));
     } finally {
       setEnregistrement(false);
     }

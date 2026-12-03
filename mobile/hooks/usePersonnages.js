@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { PERSONNAGES_TEMPORAIRES } from '../constants/donneesTemporaires';
+import { messageErreur } from '../services/api';
+import { listerPersonnagesCampagne } from '../services/campagnesService';
 
 export const usePersonnages = (campagneId) => {
   const [personnages, setPersonnages] = useState([]);
@@ -8,10 +9,20 @@ export const usePersonnages = (campagneId) => {
   const [erreur, setErreur] = useState(null);
 
   const recharger = useCallback(async () => {
+    if (!campagneId) {
+      setPersonnages([]);
+      setChargement(false);
+      return;
+    }
     setChargement(true);
     setErreur(null);
-    setPersonnages(PERSONNAGES_TEMPORAIRES.filter((personnage) => personnage.campagneId === campagneId));
-    setChargement(false);
+    try {
+      setPersonnages(await listerPersonnagesCampagne(campagneId));
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setChargement(false);
+    }
   }, [campagneId]);
 
   useFocusEffect(
