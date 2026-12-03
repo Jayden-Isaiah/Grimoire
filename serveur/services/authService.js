@@ -22,16 +22,12 @@ export async function connecter(courriel, motDePasse) {
  
   const utilisateur = utilisateurs[0];
 
-  console.log('Courriel trouvé :', utilisateur.courriel);
-    console.log('Mot de passe reçu :', motDePasse);
-    console.log('Hash enregistré :', utilisateur.motDePasseHash);
  
   const motDePasseValide = await bcrypt.compare(
     motDePasse,
     utilisateur.motDePasseHash
   );
 
-  console.log('Mot de passe valide:' , motDePasseValide);
  
   if (!motDePasseValide) {
     return null;
