@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { CAMPAGNES_TEMPORAIRES } from '../constants/donneesTemporaires';
+import { messageErreur } from '../services/api';
+import { listerCampagnes } from '../services/campagnesService';
 
 export const useCampagnes = () => {
   const [campagnes, setCampagnes] = useState([]);
@@ -10,8 +11,13 @@ export const useCampagnes = () => {
   const recharger = useCallback(async () => {
     setChargement(true);
     setErreur(null);
-    setCampagnes([...CAMPAGNES_TEMPORAIRES]);
-    setChargement(false);
+    try {
+      setCampagnes(await listerCampagnes());
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setChargement(false);
+    }
   }, []);
 
   useFocusEffect(
