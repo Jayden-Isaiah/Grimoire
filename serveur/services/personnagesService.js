@@ -15,6 +15,10 @@ const COLONNES = `p.id, p.campagneId, p.nom, p.race, p.classe, p.niveau, p.pvMax
 // Condition « appartient au compte » réutilisée par toutes les requêtes
 const DU_COMPTE = 'JOIN Campagne c ON c.id = p.campagneId AND c.utilisateurId = ? AND c.supprime = FALSE';
 
+// Un personnage supprimé (suppression douce) est traité comme inexistant : 404.
+// Seul GET /sync le renvoie encore, pour que les autres téléphones le retirent.
+const NON_SUPPRIME = 'p.supprime = FALSE';
+
 /**
  * Convertit une date MySQL (texte « 2026-11-30 14:05:00.000 », en UTC grâce à
  * database.js) en objet Date, pour la comparer à la date envoyée par le téléphone.
@@ -38,7 +42,7 @@ export const listerParCampagne = async (campagneId, utilisateurId) => {
   if (!(await campagneAppartientA(campagneId, utilisateurId))) return null;
 
   const [personnages] = await pool.query(
-    `SELECT ${COLONNES} FROM Personnage p WHERE p.campagneId = ? ORDER BY p.nom ASC`,
+    `SELECT ${COLONNES} FROM Personnage p WHERE p.campagneId = ? AND ${NON_SUPPRIME} ORDER BY p.nom ASC`,
     [campagneId],
   );
   return personnages;
@@ -46,13 +50,13 @@ export const listerParCampagne = async (campagneId, utilisateurId) => {
 
 /**
  * Détail d'un personnage du compte (GET /personnages/:id).
- * @returns Le personnage, ou null (absent ou d'un autre compte).
+ * @returns Le personnage, ou null (absent, supprimé ou d'un autre compte).
  */
 export const trouverPourUtilisateur = async (id, utilisateurId) => {
-  const [lignes] = await pool.query(`SELECT ${COLONNES} FROM Personnage p ${DU_COMPTE} WHERE p.id = ?`, [
-    utilisateurId,
-    id,
-  ]);
+  const [lignes] = await pool.query(
+    `SELECT ${COLONNES} FROM Personnage p ${DU_COMPTE} WHERE p.id = ? AND ${NON_SUPPRIME}`,
+    [utilisateurId, id],
+  );
   return lignes[0] ?? null;
 };
 
@@ -67,6 +71,7 @@ export const trouverPourUtilisateur = async (id, utilisateurId) => {
  *   { personnage, dejaRecu: false }     → créé (201)
  *   { personnage, dejaRecu: true }      → déjà reçu, rien de créé (200)
  *   { conflit: true }                   → cet id est déjà pris ailleurs (409)
+ *   { supprime: true }                  → déjà reçu, puis supprimé depuis (410)
  */
 export const creer = async (personnage, utilisateurId) => {
   if (!(await campagneAppartientA(personnage.campagneId, utilisateurId))) return null;
@@ -91,13 +96,52 @@ export const creer = async (personnage, utilisateurId) => {
     dejaRecu = true;
   }
 
-  const enregistre = await trouverPourUtilisateur(p.id, utilisateurId);
+  // Recherche SANS filtrer les supprimés : un POST rejoué après une suppression
+  // doit être reconnu comme tel, et non pris pour un conflit.
+  const [lignes] = await pool.query(
+    `SELECT ${COLONNES}, p.supprime FROM Personnage p ${DU_COMPTE} WHERE p.id = ?`,
+    [utilisateurId, p.id],
+  );
+  const { supprime, ...enregistre } = lignes[0] ?? {};
 
   // Même id, mais dans une autre campagne ou un autre compte : ce n'est pas un simple rejeu
-  if (!enregistre || enregistre.campagneId !== p.campagneId) return { conflit: true };
+  if (!lignes[0] || enregistre.campagneId !== p.campagneId) return { conflit: true };
+  if (supprime) return { supprime: true };
 
   return { personnage: enregistre, dejaRecu };
 };
+
+/**
+ * Suppression DOUCE (DELETE /personnages/:id) : supprime = TRUE, la ligne reste.
+ *
+ * Pourquoi ne pas faire un vrai DELETE ? Les autres téléphones du joueur ont une
+ * copie locale du personnage. GET /sync leur renvoie la ligne avec supprime = true
+ * pour qu'ils la retirent ; une ligne effacée, elle, ne pourrait plus être signalée.
+ *
+ * Politique de conflit : la suppression gagne toujours (« Last-Delete-Wins »).
+ * Un PATCH arrivé après la suppression reçoit 404 : on ne ressuscite pas un personnage.
+ *
+ * IDEMPOTENTE : supprimer deux fois le même personnage (rejeu de la file de
+ * synchronisation) donne le même résultat qu'une fois.
+ *
+ * @returns
+ *   null                         → absent ou d'un autre compte (404)
+ *   { dejaSupprime: false }      → supprimé maintenant (204)
+ *   { dejaSupprime: true }       → l'était déjà, rien ne change (204)
+ */
+export const supprimer = async (id, utilisateurId) =>
+  transaction(async (connexion) => {
+    const [lignes] = await connexion.query(
+      `SELECT p.id, p.supprime FROM Personnage p ${DU_COMPTE} WHERE p.id = ? FOR UPDATE`,
+      [utilisateurId, id],
+    );
+    if (lignes.length === 0) return null;
+    if (lignes[0].supprime) return { dejaSupprime: true };
+
+    // modifieLe = maintenant ; recuLe est mis à jour par MySQL (ON UPDATE)
+    await connexion.query('UPDATE Personnage SET supprime = TRUE, modifieLe = ? WHERE id = ?', [new Date(), id]);
+    return { dejaSupprime: false };
+  });
 
 /**
  * Modification partielle (PATCH /personnages/:id), avec la politique de conflit
@@ -111,7 +155,7 @@ export const creer = async (personnage, utilisateurId) => {
  *
  * @param {object} changements Champs à modifier (déjà vérifiés par validerModification)
  * @returns
- *   null                                → personnage absent ou d'un autre compte (404)
+ *   null                                → personnage absent, supprimé ou d'un autre compte (404)
  *   { erreurs }                         → la fiche après modification serait invalide (400)
  *   { conflit: true, versionServeur }   → version du serveur plus récente (409)
  *   { personnage }                      → modifié (200)
@@ -121,7 +165,7 @@ export const modifier = async (id, changements, utilisateurId) =>
   // s'exécutent l'un après l'autre (le 2e lit la version écrite par le 1er).
   transaction(async (connexion) => {
     const [lignes] = await connexion.query(
-      `SELECT ${COLONNES} FROM Personnage p ${DU_COMPTE} WHERE p.id = ? FOR UPDATE`,
+      `SELECT ${COLONNES} FROM Personnage p ${DU_COMPTE} WHERE p.id = ? AND ${NON_SUPPRIME} FOR UPDATE`,
       [utilisateurId, id],
     );
     const actuel = lignes[0];
