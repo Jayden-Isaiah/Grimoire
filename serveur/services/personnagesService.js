@@ -138,8 +138,11 @@ export const supprimer = async (id, utilisateurId) =>
     if (lignes.length === 0) return null;
     if (lignes[0].supprime) return { dejaSupprime: true };
 
-    // modifieLe = maintenant ; recuLe est mis à jour par MySQL (ON UPDATE)
-    await connexion.query('UPDATE Personnage SET supprime = TRUE, modifieLe = ? WHERE id = ?', [new Date(), id]);
+    // Heure de MySQL (pas de Node) ; recuLe est mis à jour par MySQL (ON UPDATE)
+    await connexion.query(
+      'UPDATE Personnage SET supprime = TRUE, modifieLe = CURRENT_TIMESTAMP(3) WHERE id = ?',
+      [id],
+    );
     return { dejaSupprime: false };
   });
 
@@ -151,7 +154,9 @@ export const supprimer = async (id, utilisateurId) =>
  * - Si le serveur a une version PLUS RÉCENTE → conflit : rien n'est modifié et
  *   on renvoie la version du serveur (le mobile la garde, voir politiqueConflit.js).
  * - Sinon, la modification est appliquée et modifieLe prend la date du téléphone.
- * - Sans modifieLe (ex. test avec Thunder Client) : appliquée, datée de maintenant.
+ * - Sans modifieLe (ex. test avec Thunder Client) : appliquée SANS comparaison,
+ *   datée par MySQL (CURRENT_TIMESTAMP). On ne compare jamais l'horloge de Node à
+ *   celle de MySQL : elles peuvent être décalées (MySQL dans Docker ou WSL, PC en veille).
  *
  * @param {object} changements Champs à modifier (déjà vérifiés par validerModification)
  * @returns
@@ -171,9 +176,11 @@ export const modifier = async (id, changements, utilisateurId) =>
     const actuel = lignes[0];
     if (!actuel) return null;
 
-    // 1. Politique de conflit : dernière écriture gagnante
-    const dateTelephone = changements.modifieLe ? new Date(changements.modifieLe) : new Date();
-    if (dateTelephone < dateMysqlVersDate(actuel.modifieLe)) {
+    // 1. Politique de conflit : dernière écriture gagnante.
+    //    Seulement si le téléphone a daté sa modification : on compare alors
+    //    deux dates venues des téléphones (celle envoyée et celle enregistrée).
+    const dateTelephone = changements.modifieLe ? new Date(changements.modifieLe) : null;
+    if (dateTelephone && dateTelephone < dateMysqlVersDate(actuel.modifieLe)) {
       return { conflit: true, versionServeur: actuel };
     }
 
@@ -191,7 +198,8 @@ export const modifier = async (id, changements, utilisateurId) =>
       `UPDATE Personnage SET
          nom = ?, race = ?, classe = ?, niveau = ?, pvMax = ?, pvActuels = ?,
          \`force\` = ?, dexterite = ?, constitution = ?, intelligence = ?, sagesse = ?, charisme = ?,
-         biographie = ?, image = ?, modifieLe = ?
+         biographie = ?, image = ?,
+         modifieLe = COALESCE(?, CURRENT_TIMESTAMP(3))  -- date du téléphone, sinon l'heure de MySQL
        WHERE id = ?`,
       [
         fusion.nom.trim(), fusion.race.trim(), fusion.classe.trim(), fusion.niveau, fusion.pvMax, fusion.pvActuels,

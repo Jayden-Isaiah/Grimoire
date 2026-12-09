@@ -95,7 +95,8 @@ describe('GET /sync', () => {
   });
 
   it('depuis une date future : rien de nouveau', async () => {
-    const { body } = await request(app).get(`/sync?depuis=${Date.now() + 60_000}`);
+    // Date fixe très lointaine : ne dépend pas de l'horloge du PC qui lance les tests
+    const { body } = await request(app).get('/sync?depuis=2100-01-01T00:00:00.000Z');
 
     expect(body.campagnes).toEqual([]);
     expect(body.personnages).toEqual([]);

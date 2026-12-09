@@ -302,14 +302,26 @@ describe('API des personnages', () => {
       expect(reponse.body.modifieLe).toBe('2099-09-01 11:00:00.000');
     });
 
-    it('sans modifieLe (ex. Thunder Client), la modification est datée de maintenant', async () => {
+    it('sans modifieLe (ex. Thunder Client), la modification est appliquée et datée par MySQL', async () => {
       const { body: cree } = await creerPersonnage();
-      const avant = Date.now();
       const reponse = await request(app).patch(`/personnages/${cree.id}`).send({ biographie: 'Ancien garde.' });
 
       expect(reponse.status).toBe(200);
-      const modifieLe = new Date(`${reponse.body.modifieLe.replace(' ', 'T')}Z`).getTime();
-      expect(modifieLe).toBeGreaterThanOrEqual(avant - 1000);
+      expect(reponse.body.biographie).toBe('Ancien garde.');
+      // Dates de MySQL au format « AAAA-MM-JJ HH:MM:SS.mmm » : comparables comme du texte
+      expect(reponse.body.modifieLe >= cree.modifieLe).toBe(true);
+    });
+
+    it("sans modifieLe, fonctionne même si l'horloge de MySQL est en avance sur Node", async () => {
+      const { body: cree } = await creerPersonnage();
+      // Simule une horloge MySQL en avance d'une heure (MySQL dans Docker/WSL après une mise en veille)
+      await pool.query(
+        'UPDATE Personnage SET modifieLe = CURRENT_TIMESTAMP(3) + INTERVAL 1 HOUR WHERE id = ?',
+        [cree.id],
+      );
+
+      const reponse = await request(app).patch(`/personnages/${cree.id}`).send({ pvActuels: 10 });
+      expect(reponse.status).toBe(200);
     });
 
     it('refuse de baisser les PV max sous les PV actuels enregistrés (400)', async () => {
