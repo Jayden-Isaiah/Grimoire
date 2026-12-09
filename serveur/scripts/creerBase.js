@@ -57,8 +57,30 @@ export const creerBase = async ({
     // modifie pas une table existante. On ajoute donc ici les colonnes manquantes,
     // sans effacer les données. Une ligne par colonne ajoutée après le Livrable 1.
     await ajouterColonneSiAbsente(connexion, 'Personnage', 'image', 'VARCHAR(2048) NULL AFTER biographie');
+    // Livrable final : suppression douce et date de réception (GET /sync)
+    await ajouterColonneSiAbsente(connexion, 'Personnage', 'supprime', 'BOOLEAN NOT NULL DEFAULT FALSE AFTER image');
+    await ajouterColonneSiAbsente(connexion, 'Personnage', 'recuLe', DEFINITION_RECU_LE);
+    await ajouterColonneSiAbsente(connexion, 'Campagne', 'recuLe', DEFINITION_RECU_LE);
+    await ajouterIndexSiAbsent(connexion, 'Personnage', 'idxPersonnageCampagneRecu', '(campagneId, recuLe)');
+    await ajouterIndexSiAbsent(connexion, 'Campagne', 'idxCampagneUtilisateurRecu', '(utilisateurId, recuLe)');
   } finally {
     await connexion.end();
+  }
+};
+
+const DEFINITION_RECU_LE =
+  'DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) AFTER modifieLe';
+
+/** Même principe que ajouterColonneSiAbsente, pour un index (information_schema.STATISTICS). */
+const ajouterIndexSiAbsent = async (connexion, table, index, colonnes) => {
+  const [existants] = await connexion.query(
+    `SELECT 1 FROM information_schema.STATISTICS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?`,
+    [table, index],
+  );
+  if (existants.length === 0) {
+    await connexion.query(`CREATE INDEX \`${index}\` ON \`${table}\` ${colonnes}`);
+    console.log(`   Index ajouté : ${table}.${index}`);
   }
 };
 

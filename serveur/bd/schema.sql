@@ -78,10 +78,13 @@ CREATE TABLE IF NOT EXISTS Campagne (
   supprime      BOOLEAN     NOT NULL DEFAULT FALSE,
   creeLe        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   modifieLe     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  -- Moment où le SERVEUR a reçu la dernière écriture (voir Personnage.recuLe)
+  recuLe        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   CONSTRAINT chkCampagneNom CHECK (CHAR_LENGTH(TRIM(nom)) BETWEEN 2 AND 60),
   FOREIGN KEY (utilisateurId) REFERENCES Utilisateur (id) ON DELETE CASCADE,
-  -- Sert à « mes campagnes » ET à GET /sync?depuis= (changements depuis une date)
-  INDEX idxCampagneUtilisateurModifie (utilisateurId, modifieLe)
+  INDEX idxCampagneUtilisateurModifie (utilisateurId, modifieLe),
+  -- Sert à GET /sync?depuis= (ce que le serveur a reçu depuis une date)
+  INDEX idxCampagneUtilisateurRecu (utilisateurId, recuLe)
 );
 
 -- -----------------------------------------------------------------------------
@@ -107,8 +110,18 @@ CREATE TABLE IF NOT EXISTS Personnage (
   -- (SelecteurImage.jsx). On stocke le CHEMIN, jamais l'image elle-même (cours 10).
   -- Ajoutée au Livrable 3 : scripts/creerBase.js l'ajoute aux bases déjà créées.
   image        VARCHAR(2048),
+  -- Suppression DOUCE (Livrable final, DELETE /personnages/:id) : la ligne reste,
+  -- pour que GET /sync puisse dire aux autres téléphones de retirer leur copie.
+  supprime     BOOLEAN     NOT NULL DEFAULT FALSE,
   creeLe       DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  -- modifieLe = moment de la modification SUR LE TÉLÉPHONE (politique de conflit :
+  -- la dernière écriture gagne). Il peut donc être dans le passé (hors ligne).
   modifieLe    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  -- recuLe = moment où le SERVEUR a reçu la dernière écriture. Mis à jour par MySQL
+  -- à chaque UPDATE. GET /sync filtre sur recuLe et non sur modifieLe : une
+  -- modification faite hors ligne à 9 h et envoyée à 11 h doit quand même être
+  -- tirée par un appareil qui s'est synchronisé à 10 h.
+  recuLe       DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
 
   -- Règles du Livrable 1 (section 5)
   CONSTRAINT chkPersonnageNom    CHECK (CHAR_LENGTH(TRIM(nom)) BETWEEN 2 AND 40),
@@ -124,7 +137,8 @@ CREATE TABLE IF NOT EXISTS Personnage (
   ),
 
   FOREIGN KEY (campagneId) REFERENCES Campagne (id) ON DELETE CASCADE,
-  INDEX idxPersonnageCampagneModifie (campagneId, modifieLe)
+  INDEX idxPersonnageCampagneModifie (campagneId, modifieLe),
+  INDEX idxPersonnageCampagneRecu (campagneId, recuLe)
 );
 
 -- -----------------------------------------------------------------------------
