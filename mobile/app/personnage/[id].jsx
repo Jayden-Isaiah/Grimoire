@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import BarrePV from '../../components/BarrePV';
 import Bouton from '../../components/Bouton';
 import CarteEntreeJournal from '../../components/CarteEntreeJournal';
@@ -12,6 +12,7 @@ import { calculerModificateur, formaterModificateur } from '../../utils/caracter
 import { calculerBonusMaitrise, calculerClasseArmureBase, calculerInitiative } from '../../utils/statistiquesDerivees';
 import { useEffect, useState } from 'react';
 import { trouverPersonnageLocal } from '../../database/personnagesLocaux';
+import { supprimerPersonnageLocal } from '../../sync/ecrituresLocales';
 import { useJournal } from '../../hooks/useJournal';
 
 function StatDerivee({ libelle, valeur, aide }) {
@@ -38,6 +39,7 @@ export default function DetailPersonnage() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState(null);
   const [selection, setSelection] = useState(CARACTERISTIQUES[0]);
+  const [suppression, setSuppression] = useState(false);
 
   const charger = async () => {
     setChargement(true);
@@ -54,6 +56,28 @@ export default function DetailPersonnage() {
   useEffect(() => {
     charger();
   }, [id]);
+
+  const supprimer = async () => {
+    setSuppression(true);
+    try {
+      await supprimerPersonnageLocal(id);
+      router.back();
+    } catch {
+      setSuppression(false);
+      Alert.alert('Suppression impossible', 'Le personnage n’a pas pu être supprimé.');
+    }
+  };
+
+  const confirmerSuppression = () => {
+    Alert.alert(
+      'Supprimer ce personnage ?',
+      `${personnage.nom} sera retiré de la campagne. Cette action est définitive.`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Supprimer', style: 'destructive', onPress: supprimer },
+      ],
+    );
+  };
 
   if (chargement) {
     return <EtatChargement />;
@@ -127,6 +151,14 @@ export default function DetailPersonnage() {
           entrees.map((entree) => <CarteEntreeJournal key={entree.id} entree={entree} />)
         )}
         <Bouton titre="Ajouter une entrée" variante="secondaire" onPress={() => router.push(`/personnage/journal/${id}`)} />
+      </View>
+      <View style={styles.zoneSuppression}>
+        <Bouton
+          titre="Supprimer le personnage"
+          variante="danger"
+          onPress={confirmerSuppression}
+          chargement={suppression}
+        />
       </View>
     </ScrollView>
   );
@@ -206,5 +238,8 @@ const styles = StyleSheet.create({
   },
   journalVide: {
     marginBottom: 8,
+  },
+  zoneSuppression: {
+    marginTop: 32,
   },
 });
