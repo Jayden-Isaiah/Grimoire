@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { messageErreur } from '../services/api';
-import { listerCampagnes } from '../services/campagnesService';
+import { listerCampagnesLocales } from '../database/campagnesLocales';
+import { synchroniser } from '../sync/serviceSync';
 
 export const useCampagnes = () => {
   const [campagnes, setCampagnes] = useState([]);
@@ -12,9 +12,13 @@ export const useCampagnes = () => {
     setChargement(true);
     setErreur(null);
     try {
-      setCampagnes(await listerCampagnes());
-    } catch (e) {
-      setErreur(messageErreur(e));
+      const locaux = await listerCampagnesLocales();
+      setCampagnes(locaux);
+      if (locaux.length > 0) setChargement(false);
+      const resultat = await synchroniser();
+      if (resultat.ok) setCampagnes(await listerCampagnesLocales());
+    } catch {
+      setErreur('Impossible de lire les campagnes enregistrées sur le téléphone.');
     } finally {
       setChargement(false);
     }

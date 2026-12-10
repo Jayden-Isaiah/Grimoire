@@ -1,110 +1,136 @@
-import axios from "axios";
-import { listerOperations, supprimerOperation, noterEchec } from "./fileSync";
+import { STATUTS_SYNC } from '../constants';
+import { obtenirBaseLocale } from '../database/baseLocale';
+import {
+  changerStatutCampagne,
+  enregistrerCampagneLocale,
+  retirerCampagneLocale,
+} from '../database/campagnesLocales';
+import {
+  changerStatutSync,
+  enregistrerPersonnageLocal,
+  retirerPersonnageLocal,
+} from '../database/personnagesLocaux';
+import { ecrirePreference, lirePreference } from '../database/preferencesLocales';
+import api, { estErreurReseau, messageErreur } from '../services/api';
+import { aDesOperationsEnAttente, listerOperations, noterEchec, supprimerOperation } from './fileSync';
+import { ISSUES, TYPES_ENTITE, construireRequete, interpreterReponse } from './politiqueConflit';
 
-const apiSync = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL || "http://localhost:3000",
-  timeout: 15000,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+const CLE_DERNIERE_SYNCHRO = 'derniereSynchro';
 
-const synchrosEnCours = new WeakMap();
+let synchroEnCours = null;
 
-export const pousserChangements = async (bd) => {
-  const operations = await listerOperations(bd);
+const changerStatut = (operation, statut) =>
+  operation.typeEntite === TYPES_ENTITE.CAMPAGNE
+    ? changerStatutCampagne(operation.idEntite, statut)
+    : changerStatutSync(operation.idEntite, statut);
+
+const retirerLocalement = (operation) =>
+  operation.typeEntite === TYPES_ENTITE.CAMPAGNE
+    ? retirerCampagneLocale(operation.idEntite)
+    : retirerPersonnageLocal(operation.idEntite);
+
+const envoyer = async (operation) => {
+  const { methode, url, corps } = construireRequete(operation);
+  try {
+    const reponse = await api.request({ method: methode, url, data: corps });
+    return { statut: reponse.status, corps: reponse.data };
+  } catch (erreur) {
+    if (estErreurReseau(erreur)) throw erreur;
+    if (!erreur.response) throw erreur;
+    return { statut: erreur.response.status, corps: erreur.response.data };
+  }
+};
+
+const traiterOperation = async (operation) => {
+  const { statut, corps } = await envoyer(operation);
+  const issue = interpreterReponse(operation, statut, corps);
+
+  if (issue === ISSUES.REESSAYER_PLUS_TARD) {
+    await noterEchec(operation.id, corps?.erreur ?? `Erreur ${statut}`);
+    return false;
+  }
+
+  await supprimerOperation(operation.id);
+  const resteAEnvoyer = await aDesOperationsEnAttente(operation.idEntite);
+
+  if (issue === ISSUES.REUSSIE) {
+    if (!resteAEnvoyer) await changerStatut(operation, STATUTS_SYNC.SYNCHRONISE);
+  } else if (issue === ISSUES.VERSION_SERVEUR) {
+    await enregistrerPersonnageLocal(corps.versionServeur, STATUTS_SYNC.SYNCHRONISE);
+  } else if (issue === ISSUES.ENTITE_DISPARUE) {
+    await retirerLocalement(operation);
+  } else {
+    await changerStatut(operation, STATUTS_SYNC.ERREUR);
+  }
+  return true;
+};
+
+export const pousserChangements = async () => {
+  const operations = await listerOperations();
   let pousses = 0;
-  let echoues = 0;
 
-  for (const op of operations) {
+  for (const operation of operations) {
     try {
-      await apiSync.post("/sync", {
-        operationId: op.id,
-        typeEntite: op.typeEntite,
-        idEntite: op.idEntite,
-        operation: op.operation,
-        donneesChiffrees: op.donneesChiffrees ?? null,
-        creeLe: op.creeLe,
-      });
-      await supprimerOperation(bd, op.id);
-
-      if (op.typeEntite === "Campagne") {
-        await bd.runAsync(
-          `UPDATE Campagne SET statutSync = 'synchronise' WHERE id = ?`,
-          [op.idEntite]
-        );
-      } else if (op.typeEntite === "Personnage") {
-        await bd.runAsync(
-          `UPDATE Personnage SET statutSync = 'synchronise' WHERE id = ?`,
-          [op.idEntite]
-        );
-      }
-
+      const continuer = await traiterOperation(operation);
+      if (!continuer) break;
       pousses += 1;
-    } catch (err) {
-      echoues += 1;
-      const message = axios.isAxiosError(err) && err.response?.data?.erreur
-        ? `${err.response.data.erreur}: ${JSON.stringify(err.response.data.details ?? "")}`
-        : err instanceof Error ? err.message : String(err);
-      await noterEchec(bd, op.id, message);
+    } catch (erreur) {
+      await noterEchec(operation.id, messageErreur(erreur));
+      break;
     }
   }
 
-  return { pousses, echoues };
+  return { pousses, restantes: operations.length - pousses };
 };
 
-export const tirerChangements = async (bd) => {
-  const derniereSynchro = Number(await lirePreference(bd, "derniereSynchro")) || 0;
-  const params =
-    derniereSynchro > 0
-      ? { depuis: new Date(derniereSynchro).toISOString() }
-      : {};
+export const tirerChangements = async () => {
+  const depuis = (await lirePreference(CLE_DERNIERE_SYNCHRO)) ?? '0';
+  const { data } = await api.get('/sync', { params: { depuis } });
+  const campagnes = data?.campagnes ?? [];
+  const personnages = data?.personnages ?? [];
 
-  const { data: payload } = await apiSync.get("/sync", { params });
-  const campagnes = Array.isArray(payload?.campagnes) ? payload.campagnes : [];
-  const personnages = Array.isArray(payload?.personnages) ? payload.personnages : [];
-
-  await bd.withExclusiveTransactionAsync(async () => {
-    for (const c of campagnes) {
-      await appliquerCampagneDistante(bd, c);
+  for (const campagne of campagnes) {
+    if (await aDesOperationsEnAttente(campagne.id)) continue;
+    if (campagne.supprime) {
+      await retirerCampagneLocale(campagne.id);
+    } else {
+      const { supprime, ...donnees } = campagne;
+      await enregistrerCampagneLocale(donnees, STATUTS_SYNC.SYNCHRONISE);
     }
-    for (const p of personnages) {
-      await appliquerPersonnageDistant(bd, p);
-    }
-    const horodatage = payload?.serveurTimestamp
-      ? new Date(payload.serveurTimestamp).getTime() || Number(payload.serveurTimestamp)
-      : Date.now();
-    if (horodatage) {
-      await ecrirePreference(bd, "derniereSynchro", horodatage);
-    }
-  });
-
-  return {
-    campagnesRecues: campagnes.length,
-    personnagesRecus: personnages.length,
-  };
-};
-
-export const synchroniser = async (bd) => {
-  if (synchrosEnCours.has(bd)) {
-    return synchrosEnCours.get(bd);
   }
 
-  const promesse = (async () => {
+  for (const personnage of personnages) {
+    if (await aDesOperationsEnAttente(personnage.id)) continue;
+    if (personnage.supprime) {
+      await retirerPersonnageLocal(personnage.id);
+    } else {
+      const { supprime, ...donnees } = personnage;
+      await enregistrerPersonnageLocal(donnees, STATUTS_SYNC.SYNCHRONISE);
+    }
+  }
+
+  if (data?.serveurTimestamp) {
+    await ecrirePreference(CLE_DERNIERE_SYNCHRO, data.serveurTimestamp);
+  }
+
+  return { campagnesRecues: campagnes.length, personnagesRecus: personnages.length };
+};
+
+export const synchroniser = () => {
+  if (synchroEnCours) return synchroEnCours;
+
+  synchroEnCours = (async () => {
     try {
-      await appliquerMigrations(bd);
-      const pushResult = await pousserChangements(bd);
-      const pullResult = await tirerChangements(bd);
-      return { ok: true, ...pushResult, ...pullResult };
-    } catch (err) {
-      const erreur = err instanceof Error ? err.message : String(err);
-      console.error("synchroniser:", err);
-      return { ok: false, erreur };
+      await obtenirBaseLocale();
+      const envoi = await pousserChangements();
+      const reception = await tirerChangements();
+      return { ok: true, ...envoi, ...reception };
+    } catch (erreur) {
+      return { ok: false, erreur: messageErreur(erreur) };
     } finally {
-      synchrosEnCours.delete(bd);
+      synchroEnCours = null;
     }
   })();
 
-  synchrosEnCours.set(bd, promesse);
-  return promesse;
+  return synchroEnCours;
 };

@@ -1,4 +1,4 @@
-export const VERSION_ACTUELLE = 1;
+export const VERSION_ACTUELLE = 2;
 
 const MIGRATIONS = [
   `
@@ -37,6 +37,9 @@ const MIGRATIONS = [
     cle TEXT PRIMARY KEY NOT NULL,
     valeur TEXT
   );
+  `,
+  `
+  ALTER TABLE Campagne ADD COLUMN description TEXT;
   `,
 ];
 

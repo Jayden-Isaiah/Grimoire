@@ -11,8 +11,7 @@ import { useTheme } from '../../contexts/themeContext';
 import { calculerModificateur, formaterModificateur } from '../../utils/caracteristiques';
 import { calculerBonusMaitrise, calculerClasseArmureBase, calculerInitiative } from '../../utils/statistiquesDerivees';
 import { useEffect, useState } from 'react';
-import { messageErreur } from '../../services/api';
-import { obtenirPersonnage } from '../../services/personnagesService';
+import { trouverPersonnageLocal } from '../../database/personnagesLocaux';
 import { supprimerPersonnageLocal } from '../../sync/ecrituresLocales';
 import { useJournal } from '../../hooks/useJournal';
 
@@ -46,9 +45,9 @@ export default function DetailPersonnage() {
     setChargement(true);
     setErreur(null);
     try {
-      setPersonnage(await obtenirPersonnage(id));
-    } catch (e) {
-      setErreur(messageErreur(e));
+      setPersonnage(await trouverPersonnageLocal(id));
+    } catch {
+      setErreur('Impossible de lire ce personnage sur le téléphone.');
     } finally {
       setChargement(false);
     }

@@ -14,8 +14,7 @@ export default function Parametres() {
   const { session, deconnecter } = useAuth();
   const { campagneActive, quitterCampagne } = useCampagne();
   const { horsLigne } = useReseau();
-  const { enCours, synchroniserMaintenant } = useSynchronisation();
-  const operationsEnAttente = 0;
+  const { enCours, operationsEnAttente, synchroniserMaintenant } = useSynchronisation();
   const router = useRouter();
 
   const changerDeCampagne = () => {
