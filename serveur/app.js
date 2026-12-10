@@ -5,6 +5,7 @@ import authRoutes from './routes/authRoutes.js';
 import campagnesRoutes from './routes/campagnesRoutes.js';
 import journalRoutes from './routes/journalRoutes.js';
 import personnagesRoutes from './routes/personnagesRoutes.js';
+import preferencesRoutes from './routes/preferencesRoutes.js';
 import syncRoutes from './routes/syncRoutes.js';
 
 
@@ -19,6 +20,7 @@ app.get('/sante', (req, res) => {
 });
 
 app.use('/campagnes', campagnesRoutes);
+app.use('/preferences', preferencesRoutes);
 // Journal AVANT /personnages : sinon personnagesRoutes intercepte /personnages/:id/journal
 app.use('/personnages/:id/journal', journalRoutes);
 app.use('/personnages', personnagesRoutes);
