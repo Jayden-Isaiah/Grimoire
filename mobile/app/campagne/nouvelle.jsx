@@ -5,7 +5,8 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import Bouton from '../../components/Bouton';
 import ChampTexte from '../../components/ChampTexte';
 import { AVATARS, ICONES_AVATARS, STATUTS_SYNC } from '../../constants';
-import { ajouterCampagneTemporaire } from '../../constants/donneesTemporaires';
+import { messageErreur } from '../../services/api';
+import { creerCampagne } from '../../services/campagnesService';
 import { useTheme } from '../../contexts/themeContext';
 import { validerCampagne } from '../../utils/validation';
 
@@ -17,15 +18,19 @@ export default function NouvelleCampagne() {
   const [avatar, setAvatar] = useState(null);
   const [erreurs, setErreurs] = useState({});
 
-  const enregistrer = () => {
+  const enregistrer = async () => {
     const campagne = { nom: nom.trim(), description: description.trim() || null, avatar };
     const validation = validerCampagne(campagne);
     setErreurs(validation.erreurs);
     if (!validation.valide) {
       return;
     }
-    ajouterCampagneTemporaire({ ...campagne, id: Crypto.randomUUID(), statutSync: STATUTS_SYNC.EN_ATTENTE });
-    router.back();
+    try {
+      await creerCampagne({ ...campagne, id: Crypto.randomUUID() });
+      router.back();
+    } catch (e) {
+      setErreurs({ nom: messageErreur(e) });
+    }
   };
 
   return (

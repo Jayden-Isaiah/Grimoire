@@ -11,7 +11,8 @@ import { useTheme } from '../../contexts/themeContext';
 import { calculerModificateur, formaterModificateur } from '../../utils/caracteristiques';
 import { calculerBonusMaitrise, calculerClasseArmureBase, calculerInitiative } from '../../utils/statistiquesDerivees';
 import { useEffect, useState } from 'react';
-import { PERSONNAGES_TEMPORAIRES } from '../../constants/donneesTemporaires';
+import { messageErreur } from '../../services/api';
+import { obtenirPersonnage } from '../../services/personnagesService';
 import { useJournal } from '../../hooks/useJournal';
 
 function StatDerivee({ libelle, valeur, aide }) {
@@ -42,8 +43,13 @@ export default function DetailPersonnage() {
   const charger = async () => {
     setChargement(true);
     setErreur(null);
-    setPersonnage(PERSONNAGES_TEMPORAIRES.find((p) => p.id === id) ?? null);
-    setChargement(false);
+    try {
+      setPersonnage(await obtenirPersonnage(id));
+    } catch (e) {
+      setErreur(messageErreur(e));
+    } finally {
+      setChargement(false);
+    }
   };
 
   useEffect(() => {

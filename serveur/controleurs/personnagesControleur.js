@@ -1,8 +1,9 @@
 // Contrôleur des personnages. Responsable : Jayden.
 // Routes (routes/personnagesRoutes.js et routes/campagnesRoutes.js) :
 //   GET   /personnages/:id             → 200 + personnage ; 404
-//   POST  /personnages                 → 201 + personnage ; 200 si déjà reçu ; 400 ; 404 ; 409
+//   POST  /personnages                 → 201 + personnage ; 200 si déjà reçu ; 400 ; 404 ; 409 ; 410
 //   PATCH /personnages/:id             → 200 + personnage ; 400 ; 404 ; 409 + versionServeur
+//   DELETE /personnages/:id            → 204 (aussi si déjà supprimé) ; 404
 //   GET   /campagnes/:id/personnages   → 200 + tableau ; 404
 //
 // Le contrôleur s'occupe du HTTP (lire req, choisir le code, répondre) ;
@@ -38,6 +39,8 @@ export const creer = async (req, res, next) => {
     if (resultat.conflit) {
       return res.status(409).json({ erreur: 'Cet identifiant est déjà utilisé par un autre personnage' });
     }
+    // 410 Gone : déjà reçu, puis supprimé. Le mobile peut retirer l'opération de sa file.
+    if (resultat.supprime) return res.status(410).json({ erreur: 'Ce personnage a été supprimé' });
 
     // 201 = créé maintenant ; 200 = le téléphone l'avait déjà envoyé
     res.status(resultat.dejaRecu ? 200 : 201).json(resultat.personnage);
@@ -64,6 +67,20 @@ export const modifier = async (req, res, next) => {
     }
 
     res.status(200).json(resultat.personnage);
+  } catch (erreur) {
+    next(erreur);
+  }
+};
+
+// DELETE /personnages/:id : suppression douce, idempotente
+export const supprimer = async (req, res, next) => {
+  try {
+    const resultat = await personnagesService.supprimer(req.params.id, req.utilisateur.id);
+    if (!resultat) return res.status(404).json(PERSONNAGE_INTROUVABLE);
+
+    // 204 No Content : réussi, rien à renvoyer. Même réponse si c'était déjà fait,
+    // pour qu'un DELETE rejoué par la file de synchronisation ne soit pas une erreur.
+    res.status(204).end();
   } catch (erreur) {
     next(erreur);
   }

@@ -38,13 +38,13 @@ export const calculerResume = async (campagneId, utilisateurId) => {
               ROUND(AVG(niveau), 1)       AS niveauMoyen,
               SUM(pvActuels = 0)          AS personnagesKo
        FROM Personnage
-       WHERE campagneId = ?`,
+       WHERE campagneId = ? AND supprime = FALSE`,
       [campagneId],
     ),
     pool.query(
       `SELECT classe, COUNT(*) AS nombre
        FROM Personnage
-       WHERE campagneId = ?
+       WHERE campagneId = ? AND supprime = FALSE
        GROUP BY classe
        ORDER BY nombre DESC, classe ASC`,
       [campagneId],
@@ -54,7 +54,7 @@ export const calculerResume = async (campagneId, utilisateurId) => {
       `SELECT e.id, e.titre, e.dateSession, e.personnageId, p.nom AS personnageNom
        FROM EntreeJournal e
        JOIN Personnage p ON p.id = e.personnageId
-       WHERE p.campagneId = ?
+       WHERE p.campagneId = ? AND p.supprime = FALSE
        ORDER BY e.dateSession DESC, e.creeLe DESC
        LIMIT 1`,
       [campagneId],
