@@ -10,7 +10,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_BACKEND_IP": "ADRESSE_DU_SERVEUR_ECOLE",
+        "EXPO_PUBLIC_BACKEND_IP": "10.10.1.119",
         "EXPO_PUBLIC_BACKEND_PORT": "3000"
       }
     }
