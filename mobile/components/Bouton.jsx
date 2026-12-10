@@ -4,6 +4,7 @@ import { useTheme } from '../contexts/themeContext';
 export default function Bouton({ titre, onPress, variante = 'principal', chargement = false, desactive = false }) {
   const { theme } = useTheme();
   const principal = variante === 'principal';
+  const couleur = variante === 'danger' ? theme.danger : theme.primaire;
   const inactif = desactive || chargement;
 
   return (
@@ -15,16 +16,16 @@ export default function Bouton({ titre, onPress, variante = 'principal', chargem
       style={({ pressed }) => [
         styles.bouton,
         {
-          backgroundColor: principal ? theme.primaire : 'transparent',
-          borderColor: theme.primaire,
+          backgroundColor: principal ? couleur : 'transparent',
+          borderColor: couleur,
           opacity: inactif ? 0.5 : pressed ? 0.8 : 1,
         },
       ]}
     >
       {chargement ? (
-        <ActivityIndicator color={principal ? theme.surPrimaire : theme.primaire} />
+        <ActivityIndicator color={principal ? theme.surPrimaire : couleur} />
       ) : (
-        <Text style={[styles.texte, { color: principal ? theme.surPrimaire : theme.primaire }]}>{titre}</Text>
+        <Text style={[styles.texte, { color: principal ? theme.surPrimaire : couleur }]}>{titre}</Text>
       )}
     </Pressable>
   );
