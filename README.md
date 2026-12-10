@@ -72,7 +72,7 @@ grimoire/
 │   ├── controleurs/, routes/, services/, validateurs/, middleware/
 │   ├── scripts/                 creerBase.js (création et mise à jour de la base), initialiser.js (données de démonstration)
 │   └── tests/
-├── docs/                        Planification, modèle de données (modele-donnees.md)
+├── docs/                        Planification, modèle de données, déploiement
 └── .github/                     Modèles d'issue et de pull request
 ```
 
@@ -112,7 +112,7 @@ Le modèle de données est décrit dans [docs/modele-donnees.md](docs/modele-don
 
 ### Routes de l'API
 
-Toutes les routes sauf `/sante` et `/auth/inscription`, `/auth/connexion` exigent l'en-tête `Authorization: Bearer <jeton>`. Un compte ne voit jamais les données d'un autre compte (réponse 404).
+Toutes les routes sauf `/sante`, `/apk`, `/auth/inscription` et `/auth/connexion` exigent l'en-tête `Authorization: Bearer <jeton>`. Un compte ne voit jamais les données d'un autre compte (réponse 404).
 
 | Route | Rôle |
 | --- | --- |
@@ -123,6 +123,7 @@ Toutes les routes sauf `/sante` et `/auth/inscription`, `/auth/connexion` exigen
 | `GET /personnages/:id/journal`, `POST /personnages/:id/journal` | Journal de session |
 | `GET /preferences`, `PUT /preferences` | Thème du compte |
 | `GET /sync?depuis=<date>` | Changements reçus par le serveur depuis la dernière synchronisation |
+| `GET /apk` | Téléchargement de l'APK (sans authentification) |
 
 Les créations sont **idempotentes** : l'identifiant (UUID) est généré par le téléphone, et une requête rejouée ne crée pas de doublon. Les suppressions sont **douces** (`supprime = TRUE`) pour que la synchronisation puisse les transmettre aux autres appareils.
 
@@ -184,23 +185,31 @@ npm test
 
 ## Génération de l'APK
 
-L'APK est généré avec EAS Build (serveurs d'Expo), avec le profil `preview` de `mobile/eas.json`.
+L'APK est généré avec EAS Build (serveurs d'Expo), avec le profil `apk` de `mobile/eas.json`.
 
 ```bash
 cd mobile
 npm install -g eas-cli
 eas login                                  # compte Expo gratuit
-eas build -p android --profile preview
+eas build -p android --profile apk
 ```
 
-À la fin du build, EAS affiche un lien pour télécharger le fichier `.apk`. Sur le téléphone, ouvrez le lien, téléchargez l'APK, puis autorisez l'installation d'applications de sources inconnues.
+À la fin du build, EAS affiche un lien pour télécharger le fichier `.apk`.
 
 Deux réglages sont nécessaires pour que l'APK joigne le serveur :
 
-- **Adresse du serveur** : le fichier `.env` n'est pas envoyé au build (il est ignoré par Git). L'adresse est donc fixée dans `eas.json`, section `env` du profil `preview`. Modifiez `EXPO_PUBLIC_BACKEND_IP` avant de générer un nouvel APK.
-- **HTTP** : Android bloque les connexions `http://` non chiffrées dans les applications installées. Le plugin `expo-build-properties` (`usesCleartextTraffic: true` dans `app.json`) les autorise, puisque le serveur de développement n'utilise pas HTTPS.
+- **Adresse du serveur** : le fichier `.env` n'est pas envoyé au build (il est ignoré par Git). L'adresse est donc fixée dans `eas.json`, section `env` du profil `apk` (`10.10.1.119`, le conteneur du cours). Modifiez `EXPO_PUBLIC_BACKEND_IP` avant de générer un nouvel APK.
+- **HTTP** : Android bloque les connexions `http://` non chiffrées dans les applications installées. Le plugin `expo-build-properties` (`usesCleartextTraffic: true` dans `app.json`) les autorise, puisque le serveur n'utilise pas HTTPS.
 
 Le fichier `.apk` n'est pas versionné (voir `.gitignore`).
+
+### Téléchargement et installation
+
+Pour la remise, l'APK est déposée sur le serveur sous `serveur/public/grimoire.apk` et se télécharge sur `http://10.10.1.119:3000/apk` (route `GET /apk`, sans authentification).
+
+Sur un téléphone Android, ouvrez cette adresse, téléchargez l'APK, autorisez l'installation d'applications de sources inconnues, puis connectez-vous avec `joueur@grimoire.test` / `Grimoire123!`.
+
+Le déploiement complet (backend en conteneur Docker, dépôt de l'APK) est décrit dans [docs/deploiement.md](docs/deploiement.md).
 
 ## Limites connues
 
