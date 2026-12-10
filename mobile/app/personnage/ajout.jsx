@@ -4,11 +4,10 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Bouton from '../../components/Bouton';
 import ChampTexte from '../../components/ChampTexte';
-import { CARACTERISTIQUES, STATUTS_SYNC } from '../../constants';
+import { CARACTERISTIQUES } from '../../constants';
 import { CLASSES } from '../../constants/classes';
 import { RACES } from '../../constants/races';
-import { messageErreur } from '../../services/api';
-import { creerPersonnage } from '../../services/personnagesService';
+import { creerPersonnageLocal } from '../../sync/ecrituresLocales';
 import { useCampagne } from '../../contexts/campagneContext';
 import { useTheme } from '../../contexts/themeContext';
 import SelecteurOptions from '../../components/SelecteurOptions';
@@ -78,14 +77,14 @@ export default function AjoutPersonnage() {
     setEnregistrement(true);
     setErreurGenerale(null);
     try {
-      const personnage = await creerPersonnage({
+      const personnage = await creerPersonnageLocal({
         ...donnees,
         id: Crypto.randomUUID(),
         campagneId: campagneActive.id,
       });
       router.replace(`/personnage/${personnage.id}`);
-    } catch (e) {
-      setErreurGenerale(messageErreur(e));
+    } catch {
+      setErreurGenerale('Impossible d’enregistrer le personnage sur le téléphone.');
     } finally {
       setEnregistrement(false);
     }

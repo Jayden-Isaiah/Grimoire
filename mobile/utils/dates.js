@@ -11,3 +11,12 @@ export const formaterDate = (dateSession) => {
   const [annee, mois, jour] = dateSession.split('-').map(Number);
   return `${jour} ${MOIS[mois - 1]} ${annee}`;
 };
+
+export const versMillisecondes = (valeur) => {
+  if (valeur === null || valeur === undefined || valeur === '') return null;
+  if (typeof valeur === 'number') return valeur;
+  const texte = String(valeur).replace(' ', 'T');
+  const avecFuseau = /([zZ]|[+-]\d{2}:\d{2})$/.test(texte) ? texte : `${texte}Z`;
+  const millisecondes = Date.parse(avecFuseau);
+  return Number.isNaN(millisecondes) ? null : millisecondes;
+};
