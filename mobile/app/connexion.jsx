@@ -55,6 +55,9 @@ export default function Connexion() {
         <ChampTexte libelle="Mot de passe" valeur={motDePasse} onChangeText={setMotDePasse} secureTextEntry />
         {erreur ? <Text style={[styles.erreur, { color: theme.danger }]}>{erreur}</Text> : null}
         <Bouton titre="Se connecter" onPress={soumettre} chargement={chargement} />
+        <View style={styles.inscription}>
+          <Bouton titre="Créer un compte" variante="secondaire" onPress={() => router.push('/inscription')} />
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -78,5 +81,8 @@ const styles = StyleSheet.create({
   },
   erreur: {
     marginBottom: 16,
+  },
+  inscription: {
+    marginTop: 12,
   },
 });

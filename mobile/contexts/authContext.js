@@ -35,6 +35,11 @@ export const AuthProvider = ({ children }) => {
     setSession(nouvelleSession);
   };
 
+  const inscrire = async ({ courriel, motDePasse, nomAffiche }) => {
+    await authService.inscription({ courriel, motDePasse, nomAffiche });
+    await connecter(courriel, motDePasse);
+  };
+
   const deconnecter = async () => {
     try {
       await authService.deconnexion();
@@ -50,7 +55,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ session, chargement, restaurerSession, connecter, deconnecter }}>
+    <AuthContext.Provider value={{ session, chargement, restaurerSession, connecter, inscrire, deconnecter }}>
       {children}
     </AuthContext.Provider>
   );

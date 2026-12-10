@@ -13,6 +13,7 @@ export default function RootLayout() {
             <Stack>
               <Stack.Screen name="index" options={{ headerShown: false }} />
               <Stack.Screen name="connexion" options={{ headerShown: false }} />
+              <Stack.Screen name="inscription" options={{ title: 'Créer un compte' }} />
               <Stack.Screen name="campagnes" options={{ title: 'Mes campagnes' }} />
               <Stack.Screen name="(onglets)" options={{ headerShown: false }} />
               <Stack.Screen name="personnage/[id]" options={{ title: 'Personnage' }} />

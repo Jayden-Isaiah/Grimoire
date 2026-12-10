@@ -1,5 +1,6 @@
 import { STATUTS_SYNC } from '../constants';
 import { enregistrerCampagneLocale } from '../database/campagnesLocales';
+import { enregistrerEntreeLocale } from '../database/journalLocal';
 import {
   enregistrerPersonnageLocal,
   marquerPersonnageSupprime,
@@ -65,4 +66,22 @@ export const supprimerPersonnageLocal = async (id) => {
     operation: OPERATIONS.SUPPRIMER,
   });
   synchroniserEnArrierePlan();
+};
+
+export const creerEntreeJournalLocale = async (entree) => {
+  const nouvelle = { ...entree, creeLe: Date.now() };
+  await enregistrerEntreeLocale(nouvelle, STATUTS_SYNC.EN_ATTENTE);
+  await ajouterOperation({
+    typeEntite: TYPES_ENTITE.ENTREE_JOURNAL,
+    idEntite: entree.id,
+    operation: OPERATIONS.CREER,
+    donnees: {
+      personnageId: entree.personnageId,
+      titre: entree.titre,
+      contenu: entree.contenu,
+      dateSession: entree.dateSession,
+    },
+  });
+  synchroniserEnArrierePlan();
+  return nouvelle;
 };

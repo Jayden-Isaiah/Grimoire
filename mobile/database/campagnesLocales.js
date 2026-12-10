@@ -46,6 +46,10 @@ export const changerStatutCampagne = async (id, statutSync) => {
 
 export const retirerCampagneLocale = async (id) => {
   const bd = await obtenirBaseLocale();
+  await bd.runAsync(
+    'DELETE FROM EntreeJournal WHERE personnageId IN (SELECT id FROM Personnage WHERE campagneId = ?)',
+    [id],
+  );
   await bd.runAsync('DELETE FROM Personnage WHERE campagneId = ?', [id]);
   await bd.runAsync('DELETE FROM Campagne WHERE id = ?', [id]);
 };

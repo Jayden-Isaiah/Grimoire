@@ -1,9 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ENTREES_JOURNAL_TEMPORAIRES } from '../constants/donneesTemporaires';
-
-const plusRecentesDabord = (a, b) =>
-  b.dateSession.localeCompare(a.dateSession) || String(b.creeLe).localeCompare(String(a.creeLe));
+import { listerEntreesLocales } from '../database/journalLocal';
 
 export const useJournal = (personnageIds) => {
   const [entrees, setEntrees] = useState([]);
@@ -14,9 +11,13 @@ export const useJournal = (personnageIds) => {
   const recharger = useCallback(async () => {
     setChargement(true);
     setErreur(null);
-    const ids = cle ? cle.split(',') : [];
-    setEntrees(ENTREES_JOURNAL_TEMPORAIRES.filter((entree) => ids.includes(entree.personnageId)).sort(plusRecentesDabord));
-    setChargement(false);
+    try {
+      setEntrees(await listerEntreesLocales(cle ? cle.split(',') : []));
+    } catch {
+      setErreur('Impossible de lire le journal sur le téléphone.');
+    } finally {
+      setChargement(false);
+    }
   }, [cle]);
 
   useFocusEffect(

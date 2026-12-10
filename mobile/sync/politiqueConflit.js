@@ -3,6 +3,7 @@ import { versMillisecondes } from '../utils/dates';
 export const TYPES_ENTITE = {
   CAMPAGNE: 'Campagne',
   PERSONNAGE: 'Personnage',
+  ENTREE_JOURNAL: 'EntreeJournal',
 };
 
 export const OPERATIONS = {
@@ -20,12 +21,13 @@ export const ISSUES = {
 };
 
 const CHEMINS = {
-  [TYPES_ENTITE.CAMPAGNE]: '/campagnes',
-  [TYPES_ENTITE.PERSONNAGE]: '/personnages',
+  [TYPES_ENTITE.CAMPAGNE]: () => '/campagnes',
+  [TYPES_ENTITE.PERSONNAGE]: () => '/personnages',
+  [TYPES_ENTITE.ENTREE_JOURNAL]: (donnees) => `/personnages/${donnees?.personnageId}/journal`,
 };
 
 export const construireRequete = (operation) => {
-  const chemin = CHEMINS[operation.typeEntite];
+  const chemin = CHEMINS[operation.typeEntite]?.(operation.donnees);
   if (!chemin) {
     throw new Error(`Type d'entité inconnu : ${operation.typeEntite}`);
   }

@@ -10,6 +10,7 @@ import {
   enregistrerPersonnageLocal,
   retirerPersonnageLocal,
 } from '../database/personnagesLocaux';
+import { changerStatutEntree, enregistrerEntreeLocale, retirerEntreeLocale } from '../database/journalLocal';
 import { ecrirePreference, lirePreference } from '../database/preferencesLocales';
 import api, { estErreurReseau, messageErreur } from '../services/api';
 import { aDesOperationsEnAttente, listerOperations, noterEchec, supprimerOperation } from './fileSync';
@@ -19,15 +20,16 @@ const CLE_DERNIERE_SYNCHRO = 'derniereSynchro';
 
 let synchroEnCours = null;
 
-const changerStatut = (operation, statut) =>
-  operation.typeEntite === TYPES_ENTITE.CAMPAGNE
-    ? changerStatutCampagne(operation.idEntite, statut)
-    : changerStatutSync(operation.idEntite, statut);
+const ACTIONS_LOCALES = {
+  [TYPES_ENTITE.CAMPAGNE]: { changerStatut: changerStatutCampagne, retirer: retirerCampagneLocale },
+  [TYPES_ENTITE.PERSONNAGE]: { changerStatut: changerStatutSync, retirer: retirerPersonnageLocal },
+  [TYPES_ENTITE.ENTREE_JOURNAL]: { changerStatut: changerStatutEntree, retirer: retirerEntreeLocale },
+};
 
-const retirerLocalement = (operation) =>
-  operation.typeEntite === TYPES_ENTITE.CAMPAGNE
-    ? retirerCampagneLocale(operation.idEntite)
-    : retirerPersonnageLocal(operation.idEntite);
+const changerStatut = (operation, statut) =>
+  ACTIONS_LOCALES[operation.typeEntite].changerStatut(operation.idEntite, statut);
+
+const retirerLocalement = (operation) => ACTIONS_LOCALES[operation.typeEntite].retirer(operation.idEntite);
 
 const envoyer = async (operation) => {
   const { methode, url, corps } = construireRequete(operation);
@@ -88,6 +90,7 @@ export const tirerChangements = async () => {
   const { data } = await api.get('/sync', { params: { depuis } });
   const campagnes = data?.campagnes ?? [];
   const personnages = data?.personnages ?? [];
+  const entreesJournal = data?.entreesJournal ?? [];
 
   for (const campagne of campagnes) {
     if (await aDesOperationsEnAttente(campagne.id)) continue;
@@ -109,11 +112,20 @@ export const tirerChangements = async () => {
     }
   }
 
+  for (const entree of entreesJournal) {
+    if (await aDesOperationsEnAttente(entree.id)) continue;
+    await enregistrerEntreeLocale(entree, STATUTS_SYNC.SYNCHRONISE);
+  }
+
   if (data?.serveurTimestamp) {
     await ecrirePreference(CLE_DERNIERE_SYNCHRO, data.serveurTimestamp);
   }
 
-  return { campagnesRecues: campagnes.length, personnagesRecus: personnages.length };
+  return {
+    campagnesRecues: campagnes.length,
+    personnagesRecus: personnages.length,
+    entreesRecues: entreesJournal.length,
+  };
 };
 
 export const synchroniser = () => {
