@@ -6,6 +6,7 @@ import campagnesRoutes from './routes/campagnesRoutes.js';
 import journalRoutes from './routes/journalRoutes.js';
 import personnagesRoutes from './routes/personnagesRoutes.js';
 import preferencesRoutes from './routes/preferencesRoutes.js';
+import syncRoutes from './routes/syncRoutes.js';
 
 
 const app = express();
@@ -23,6 +24,7 @@ app.use('/preferences', preferencesRoutes);
 // Journal AVANT /personnages : sinon personnagesRoutes intercepte /personnages/:id/journal
 app.use('/personnages/:id/journal', journalRoutes);
 app.use('/personnages', personnagesRoutes);
+app.use('/sync', syncRoutes);
 
 app.use(gestionErreurs);
 

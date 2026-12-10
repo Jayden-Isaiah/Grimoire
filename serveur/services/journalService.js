@@ -8,13 +8,13 @@ import pool from '../database.js';
 // Colonnes renvoyées au mobile (même ordre partout)
 const COLONNES = 'id, personnageId, titre, contenu, dateSession, creeLe';
 
-/** Vrai si le personnage existe ET appartient au compte (campagne non supprimée). */
+/** Vrai si le personnage existe, n'est pas supprimé ET appartient au compte (campagne non supprimée). */
 const personnageAppartientA = async (personnageId, utilisateurId) => {
   const [lignes] = await pool.query(
     `SELECT p.id
      FROM Personnage p
      JOIN Campagne c ON c.id = p.campagneId
-     WHERE p.id = ? AND c.utilisateurId = ? AND c.supprime = FALSE`,
+     WHERE p.id = ? AND p.supprime = FALSE AND c.utilisateurId = ? AND c.supprime = FALSE`,
     [personnageId, utilisateurId],
   );
   return lignes.length > 0;
