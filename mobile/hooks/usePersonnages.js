@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { messageErreur } from '../services/api';
-import { listerPersonnagesCampagne } from '../services/campagnesService';
+import { listerPersonnagesLocaux } from '../database/personnagesLocaux';
+import { synchroniser } from '../sync/serviceSync';
 
 export const usePersonnages = (campagneId) => {
   const [personnages, setPersonnages] = useState([]);
@@ -17,9 +17,13 @@ export const usePersonnages = (campagneId) => {
     setChargement(true);
     setErreur(null);
     try {
-      setPersonnages(await listerPersonnagesCampagne(campagneId));
-    } catch (e) {
-      setErreur(messageErreur(e));
+      const locaux = await listerPersonnagesLocaux(campagneId);
+      setPersonnages(locaux);
+      if (locaux.length > 0) setChargement(false);
+      const resultat = await synchroniser();
+      if (resultat.ok) setPersonnages(await listerPersonnagesLocaux(campagneId));
+    } catch {
+      setErreur('Impossible de lire les personnages enregistrés sur le téléphone.');
     } finally {
       setChargement(false);
     }

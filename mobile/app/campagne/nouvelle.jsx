@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Bouton from '../../components/Bouton';
 import ChampTexte from '../../components/ChampTexte';
-import { AVATARS, ICONES_AVATARS, STATUTS_SYNC } from '../../constants';
-import { messageErreur } from '../../services/api';
-import { creerCampagne } from '../../services/campagnesService';
+import { AVATARS, ICONES_AVATARS } from '../../constants';
+import { creerCampagneLocale } from '../../sync/ecrituresLocales';
 import { useTheme } from '../../contexts/themeContext';
 import { validerCampagne } from '../../utils/validation';
 
@@ -26,10 +25,10 @@ export default function NouvelleCampagne() {
       return;
     }
     try {
-      await creerCampagne({ ...campagne, id: Crypto.randomUUID() });
+      await creerCampagneLocale({ ...campagne, id: Crypto.randomUUID() });
       router.back();
-    } catch (e) {
-      setErreurs({ nom: messageErreur(e) });
+    } catch {
+      setErreurs({ nom: 'Impossible d’enregistrer la campagne sur le téléphone.' });
     }
   };
 

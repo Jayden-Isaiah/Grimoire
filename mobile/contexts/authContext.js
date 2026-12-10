@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { viderBaseLocale } from '../database/baseLocale';
 import { effacerSession, lireSession, sauvegarderSession } from '../securite/sessionSecurisee';
 import { definirJeton } from '../services/api';
 import * as authService from '../services/authService';
@@ -41,6 +42,10 @@ export const AuthProvider = ({ children }) => {
     }
     definirJeton(null);
     await effacerSession();
+    try {
+      await viderBaseLocale();
+    } catch {
+    }
     setSession(null);
   };
 

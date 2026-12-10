@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 import { useTheme } from '../../contexts/themeContext';
+import { useSynchronisation } from '../../hooks/useSynchronisation';
 
 const icone = (symbole) => ({ focused }) => (
   <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>{symbole}</Text>
@@ -8,6 +9,7 @@ const icone = (symbole) => ({ focused }) => (
 
 export default function OngletsLayout() {
   const { theme } = useTheme();
+  useSynchronisation();
 
   return (
     <Tabs
