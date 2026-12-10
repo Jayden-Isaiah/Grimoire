@@ -32,6 +32,12 @@ describe('construireRequete', () => {
     expect(requete).toEqual({ methode: 'delete', url: '/personnages/abc', corps: undefined });
   });
 
+  it('ajoute une entrée de journal sous son personnage', () => {
+    const donnees = { personnageId: 'p1', titre: 'Embuscade', contenu: 'Des gobelins', dateSession: '2026-12-10' };
+    const requete = construireRequete(operation(TYPES_ENTITE.ENTREE_JOURNAL, OPERATIONS.CREER, donnees));
+    expect(requete).toEqual({ methode: 'post', url: '/personnages/p1/journal', corps: { ...donnees, id: 'abc' } });
+  });
+
   it('refuse un type ou une opération inconnus', () => {
     expect(() => construireRequete(operation('Dragon', OPERATIONS.CREER))).toThrow();
     expect(() => construireRequete(operation(TYPES_ENTITE.CAMPAGNE, 'VOLER'))).toThrow();

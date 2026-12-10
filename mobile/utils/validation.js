@@ -93,3 +93,22 @@ export const validerCampagne = (campagne) => {
 
   return { valide: Object.keys(erreurs).length === 0, erreurs };
 };
+
+export const validerInscription = ({ nomAffiche, courriel, motDePasse, confirmation }) => {
+  const erreurs = {};
+
+  if (longueur(nomAffiche) < 2 || longueur(nomAffiche) > 60) {
+    erreurs.nomAffiche = 'Le nom doit contenir entre 2 et 60 caractères.';
+  }
+  if (typeof courriel !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(courriel.trim())) {
+    erreurs.courriel = 'Entrez un courriel valide.';
+  }
+  if (typeof motDePasse !== 'string' || motDePasse.length < 8) {
+    erreurs.motDePasse = 'Au moins 8 caractères.';
+  }
+  if (confirmation !== motDePasse) {
+    erreurs.confirmation = 'Les mots de passe ne correspondent pas.';
+  }
+
+  return { valide: Object.keys(erreurs).length === 0, erreurs };
+};

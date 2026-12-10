@@ -55,5 +55,6 @@ export const marquerPersonnageSupprime = async (id) => {
 
 export const retirerPersonnageLocal = async (id) => {
   const bd = await obtenirBaseLocale();
+  await bd.runAsync('DELETE FROM EntreeJournal WHERE personnageId = ?', [id]);
   await bd.runAsync('DELETE FROM Personnage WHERE id = ?', [id]);
 };

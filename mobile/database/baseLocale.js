@@ -3,7 +3,7 @@ import { appliquerMigrations } from './migrations';
 
 const NOM_BASE = 'grimoire.db';
 
-const TABLES = ['OperationSync', 'Personnage', 'Campagne', 'Preference'];
+const TABLES = ['OperationSync', 'EntreeJournal', 'Personnage', 'Campagne', 'Preference'];
 
 let bd = null;
 

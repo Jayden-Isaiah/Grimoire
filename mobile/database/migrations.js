@@ -1,4 +1,4 @@
-export const VERSION_ACTUELLE = 2;
+export const VERSION_ACTUELLE = 3;
 
 const MIGRATIONS = [
   `
@@ -40,6 +40,17 @@ const MIGRATIONS = [
   `,
   `
   ALTER TABLE Campagne ADD COLUMN description TEXT;
+  `,
+  `
+  CREATE TABLE IF NOT EXISTS EntreeJournal (
+    id TEXT PRIMARY KEY NOT NULL,
+    personnageId TEXT NOT NULL,
+    dateSession TEXT NOT NULL,
+    donneesChiffrees TEXT NOT NULL,
+    creeLe INTEGER NOT NULL,
+    statutSync TEXT NOT NULL DEFAULT 'en_attente'
+  );
+  CREATE INDEX IF NOT EXISTS idx_entreejournal_personnage ON EntreeJournal (personnageId);
   `,
 ];
 

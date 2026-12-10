@@ -5,6 +5,7 @@ import Bouton from '../../components/Bouton';
 import CarteEntreeJournal from '../../components/CarteEntreeJournal';
 import EtatChargement from '../../components/EtatChargement';
 import EtatErreur from '../../components/EtatErreur';
+import GestionPV from '../../components/GestionPV';
 import LanceurDe from '../../components/LanceurDe';
 import { CARACTERISTIQUES } from '../../constants';
 import { useTheme } from '../../contexts/themeContext';
@@ -12,7 +13,7 @@ import { calculerModificateur, formaterModificateur } from '../../utils/caracter
 import { calculerBonusMaitrise, calculerClasseArmureBase, calculerInitiative } from '../../utils/statistiquesDerivees';
 import { useEffect, useState } from 'react';
 import { trouverPersonnageLocal } from '../../database/personnagesLocaux';
-import { supprimerPersonnageLocal } from '../../sync/ecrituresLocales';
+import { modifierPersonnageLocal, supprimerPersonnageLocal } from '../../sync/ecrituresLocales';
 import { useJournal } from '../../hooks/useJournal';
 
 function StatDerivee({ libelle, valeur, aide }) {
@@ -40,6 +41,7 @@ export default function DetailPersonnage() {
   const [erreur, setErreur] = useState(null);
   const [selection, setSelection] = useState(CARACTERISTIQUES[0]);
   const [suppression, setSuppression] = useState(false);
+  const [modification, setModification] = useState(false);
 
   const charger = async () => {
     setChargement(true);
@@ -56,6 +58,18 @@ export default function DetailPersonnage() {
   useEffect(() => {
     charger();
   }, [id]);
+
+  const modifier = async (changements) => {
+    setModification(true);
+    try {
+      const modifie = await modifierPersonnageLocal(id, changements);
+      if (modifie) setPersonnage(modifie);
+    } catch {
+      Alert.alert('Modification impossible', 'Le personnage n’a pas pu être modifié.');
+    } finally {
+      setModification(false);
+    }
+  };
 
   const supprimer = async () => {
     setSuppression(true);
@@ -95,6 +109,7 @@ export default function DetailPersonnage() {
       <View style={styles.pv}>
         <BarrePV pvActuels={personnage.pvActuels} pvMax={personnage.pvMax} />
       </View>
+      <GestionPV personnage={personnage} onModifier={modifier} enCours={modification} />
 
       <View style={styles.derivees}>
         <StatDerivee libelle="CA de base" valeur={calculerClasseArmureBase(personnage.dexterite)} aide="10 + DEX" />

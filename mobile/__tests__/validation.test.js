@@ -1,4 +1,10 @@
-import { convertirFormulaire, validerCampagne, validerEntreeJournal, validerPersonnage } from '../utils/validation';
+import {
+  convertirFormulaire,
+  validerCampagne,
+  validerEntreeJournal,
+  validerInscription,
+  validerPersonnage,
+} from '../utils/validation';
 
 const personnageValide = (changements = {}) => ({
   nom: 'Aldric',
@@ -120,5 +126,31 @@ describe('validerCampagne', () => {
     const { erreurs } = validerCampagne({ nom: 'A', avatar: 'licorne' });
     expect(erreurs.nom).toBeDefined();
     expect(erreurs.avatar).toBeDefined();
+  });
+});
+
+describe('validerInscription', () => {
+  const inscription = (changements = {}) => ({
+    nomAffiche: 'Adam',
+    courriel: 'adam@grimoire.test',
+    motDePasse: 'Grimoire123!',
+    confirmation: 'Grimoire123!',
+    ...changements,
+  });
+
+  it('accepte une inscription valide', () => {
+    expect(validerInscription(inscription()).valide).toBe(true);
+  });
+
+  it('refuse un courriel invalide et un mot de passe trop court', () => {
+    const { erreurs } = validerInscription(inscription({ courriel: 'adam', motDePasse: 'court', confirmation: 'court' }));
+    expect(erreurs.courriel).toBeDefined();
+    expect(erreurs.motDePasse).toBeDefined();
+  });
+
+  it('refuse une confirmation différente et un nom vide', () => {
+    const { erreurs } = validerInscription(inscription({ confirmation: 'Autre123!', nomAffiche: ' ' }));
+    expect(erreurs.confirmation).toBeDefined();
+    expect(erreurs.nomAffiche).toBeDefined();
   });
 });

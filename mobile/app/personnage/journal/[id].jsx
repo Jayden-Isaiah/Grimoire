@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 import Bouton from '../../../components/Bouton';
 import ChampTexte from '../../../components/ChampTexte';
-import { STATUTS_SYNC } from '../../../constants';
-import { ajouterEntreeJournalTemporaire } from '../../../constants/donneesTemporaires';
 import { useTheme } from '../../../contexts/themeContext';
+import { creerEntreeJournalLocale } from '../../../sync/ecrituresLocales';
 import { dateDuJour } from '../../../utils/dates';
 import { validerEntreeJournal } from '../../../utils/validation';
 
@@ -20,7 +19,9 @@ export default function AjoutEntreeJournal() {
   const [erreurs, setErreurs] = useState({});
   const [erreurGenerale, setErreurGenerale] = useState(null);
 
-  const enregistrer = () => {
+  const [enregistrement, setEnregistrement] = useState(false);
+
+  const enregistrer = async () => {
     const entree = { titre: titre.trim(), contenu: contenu.trim(), dateSession: dateSession.trim() };
     const validation = validerEntreeJournal(entree);
     setErreurs(validation.erreurs);
@@ -28,14 +29,15 @@ export default function AjoutEntreeJournal() {
       setErreurGenerale('Corrigez les champs en rouge.');
       return;
     }
-    ajouterEntreeJournalTemporaire({
-      ...entree,
-      id: Crypto.randomUUID(),
-      personnageId: id,
-      creeLe: new Date().toISOString(),
-      statutSync: STATUTS_SYNC.EN_ATTENTE,
-    });
-    router.back();
+    setEnregistrement(true);
+    setErreurGenerale(null);
+    try {
+      await creerEntreeJournalLocale({ ...entree, id: Crypto.randomUUID(), personnageId: id });
+      router.back();
+    } catch {
+      setErreurGenerale('Impossible d’enregistrer l’entrée sur le téléphone.');
+      setEnregistrement(false);
+    }
   };
 
   return (
@@ -63,7 +65,7 @@ export default function AjoutEntreeJournal() {
           style={styles.zoneTexte}
         />
         {erreurGenerale ? <Text style={[styles.erreur, { color: theme.danger }]}>{erreurGenerale}</Text> : null}
-        <Bouton titre="Ajouter l’entrée" onPress={enregistrer} />
+        <Bouton titre="Ajouter l’entrée" onPress={enregistrer} chargement={enregistrement} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
